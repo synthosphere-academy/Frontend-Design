@@ -401,14 +401,14 @@ useEffect(() => {
             </span>
           </div>
         </div>
-        <div className="col-12 d-flex align-items-center justify-content-center text-center mb-3">
+        {/* <div className="col-12 d-flex align-items-center justify-content-center text-center mb-3">
               
             <span className="coupon-id-badge">
               <span className="label">Your Lucky Number:</span>
               <span className="value ms-2">{couponCode}</span>
             </span>
          
-            </div>
+            </div> */}
             
 
 
