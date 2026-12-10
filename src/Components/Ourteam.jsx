@@ -1,7 +1,7 @@
 import "../Css/Ourteam.css";
-import face1 from "../Images/about7.jpg";
-import face2 from "../Images/about5.jpg";
-import face3 from "../Images/about6.jpg";
+import face1 from "../Images/about7.png";
+import face2 from "../Images/about5.png";
+import face3 from "../Images/about6.png";
 import face4 from "../Images/about2.jpg";
 import face5 from "../Images/about1.jpg";
 import Teamslider from "./Teamslider";
