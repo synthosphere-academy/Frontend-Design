@@ -27,9 +27,6 @@ import Classschedule from "./Userdashboard/Classschedule";
 import Supportchat from "./Userdashboard/Supportchat";
 import socket from "../socket";
 import axios from "axios";
-
-
-
 export default function UserDashboard() {
   const [active, setActive] = useState("Dashboard");
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -38,86 +35,77 @@ export default function UserDashboard() {
   // const [selectedSellOrder, setselectedSellOrder] = useState(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const ROOT_URL = import.meta.env.VITE_LOCALHOST_URL;
-   const [error, setError] = useState("");
-const userId = sessionStorage.getItem("userid");
+  const [error, setError] = useState("");
+  const userId = sessionStorage.getItem("userid");
+  const fetchUnreadCount = async () => {
+    try {
+      const res = await axios.get(`${ROOT_URL}/api/chat/unread/${userId}`);
 
-
-
-const fetchUnreadCount = async () => {
-  try {
-    const res = await axios.get(
-      `${ROOT_URL}/api/chat/unread/${userId}`
-    );
-
-    setUnreadCount(res.data.unreadCount);
-    // console.log("Unread Count:", res.data.unreadCount);
-  } catch (error) {
-    console.log(error);
-  }
-};
-
-// const [couponCode, setCouponCode] = useState(null);
-// const [couponLoading, setCouponLoading] = useState(true);
-
-// const fetchCoupon = async () => {
-//   try {
-//     const currentUserId = sessionStorage.getItem("userid");
-
-//     if (!currentUserId) {
-//       console.error("User ID missing from sessionStorage");
-//       setError("User ID not found.");
-//       return;
-//     }
-
-//     console.log("Coupon API URL:", ROOT_URL);
-//     console.log("Coupon User ID:", currentUserId);
-
-//     const response = await axios.get(
-//       `${ROOT_URL}/api/referral/coupon/${encodeURIComponent(currentUserId)}`
-//     );
-
-//     console.log("Coupon API response:", response.data);
-
-//     setCouponCode(response.data.couponCode ?? null);
-//   } catch (err) {
-//     console.error(
-//       "Coupon fetch error:",
-//       err.response?.data || err.message
-//     );
-//     setError("Unable to load coupon code.");
-//   } finally {
-//     setCouponLoading(false);
-//   }
-// };
-
-useEffect(() => {
-  if (userId) {
-    fetchUnreadCount();
-  } else {
-    setCouponLoading(false);
-    setError("User ID not found.");
-  }
-}, [userId]);
-
-useEffect(() => {
-  if (!userId) return;
-
-  socket.emit("join", userId);
-
-  const handleNewMessage = (newMessage) => {
-    if (
-      newMessage.senderType === "admin"
-    ) {
-      fetchUnreadCount();
+      setUnreadCount(res.data.unreadCount);
+      // console.log("Unread Count:", res.data.unreadCount);
+    } catch (error) {
+      console.log(error);
     }
   };
 
-  socket.on("newMessage", handleNewMessage);
+  const [couponCode, setCouponCode] = useState(null);
+  const [couponLoading, setCouponLoading] = useState(true);
 
-  return () => {
-    socket.off("newMessage", handleNewMessage);
+  const fetchCoupon = async () => {
+    try {
+      const currentUserId = sessionStorage.getItem("userid");
+
+      if (!currentUserId) {
+        console.error("User ID missing from sessionStorage");
+        setError("User ID not found.");
+        return;
+      }
+
+      console.log("Coupon API URL:", ROOT_URL);
+      console.log("Coupon User ID:", currentUserId);
+
+      const response = await axios.get(
+        `${ROOT_URL}/api/referral/coupon/${encodeURIComponent(currentUserId)}`,
+      );
+
+      console.log("Coupon API response:", response.data);
+
+      setCouponCode(response.data.couponCode ?? null);
+    } catch (err) {
+      console.error("Coupon fetch error:", err.response?.data || err.message);
+      setError("Unable to load coupon code.");
+    } finally {
+      setCouponLoading(false);
+    }
   };
-}, [userId]);
+
+  useEffect(() => {
+    if (userId) {
+      fetchUnreadCount();
+      fetchCoupon();
+    } else {
+      setCouponLoading(false);
+      setError("User ID not found.");
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    socket.emit("join", userId);
+
+    const handleNewMessage = (newMessage) => {
+      if (newMessage.senderType === "admin") {
+        fetchUnreadCount();
+      }
+    };
+
+    socket.on("newMessage", handleNewMessage);
+
+    return () => {
+      socket.off("newMessage", handleNewMessage);
+    };
+  }, [userId]);
   /* 🔹 detect mobile */
   useEffect(() => {
     const checkScreen = () => setIsMobile(window.innerWidth <= 768);
@@ -393,7 +381,7 @@ useEffect(() => {
               {active}
             </h5>
           </div>
-            
+
           <div className="col-8 text-end">
             <span className="user-id-badge">
               <span className="label">User ID:</span>
@@ -402,16 +390,19 @@ useEffect(() => {
           </div>
         </div>
         {/* <div className="col-12 d-flex align-items-center justify-content-center text-center mb-3">
-              
-            <span className="coupon-id-badge">
-              <span className="label">Your Lucky Number:</span>
-              <span className="value ms-2">{couponCode}</span>
-            </span>
-         
-            </div> */}
-            
-
-
+          <span className="coupon-id-badge">
+            <span className="label">Your Lucky Number:</span>
+            <span className="value ms-2">{couponCode}</span>
+          </span>
+        </div> */}
+        {!couponLoading && couponCode && (
+  <div className="col-12 d-flex align-items-center justify-content-center text-center mb-3">
+    <span className="coupon-id-badge">
+      <span className="label">Your Lucky Number:</span>
+      <span className="value ms-2">{couponCode}</span>
+    </span>
+  </div>
+)}
 
         <div>{renderContent()}</div>
         {/* Floating Support Button */}
@@ -420,10 +411,13 @@ useEffect(() => {
           className="support-floating-btn"
         >
           {unreadCount > 0 && (
-    <span className="support-count " style={{color:"white", fontWeight:"bold"}}>
-      {unreadCount}
-    </span>
-  )}
+            <span
+              className="support-count "
+              style={{ color: "white", fontWeight: "bold" }}
+            >
+              {unreadCount}
+            </span>
+          )}
           <i className="fa fa-comments"></i>
 
           <span>Support</span>
