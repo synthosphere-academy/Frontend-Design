@@ -1,46 +1,65 @@
+
 import React, { useState, useRef } from "react";
 import html2canvas from "html2canvas";
+
 import user from "../../Images/user.png";
 import logo from "../../Images/academy.png";
 import sign from "../../Images/dipansign.png";
 
+import frontBg from "../../Images/idcard1.png";
+import backBg from "../../Images/idcard2.png";
+
 const Idcard = () => {
   const [userPhoto, setUserPhoto] = useState(null);
+
+  const downloadRef = useRef(null);
 
   const name = sessionStorage.getItem("username") || "User Name";
   const useremail = sessionStorage.getItem("useremail") || "useremail";
   const userId = sessionStorage.getItem("userid") || "UserID";
   const userphone = sessionStorage.getItem("userphone") || "9999999999";
 
-  // ✅ IMPORTANT: set null
-  const cardRef = useRef(null);
-
-  const handleImageChange = (event) => {
-    const file = event.target.files[0];
-
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setUserPhoto(reader.result);
-    };
-    reader.readAsDataURL(file);
-  };
-
   const student = {
     school: "SYNTHOSPHERE ACADEMY",
     branch: "A UNIT OF SYNTHOSPHERE TECHNOLOGIES PVT. LTD.",
-    name: name, 
+    name,
     std: userId,
     email: useremail,
     mobile: userphone,
     address:
-      " 6 no. Road, Synthosphere Technologies Private Limited , Sakshi Apartment, H . B Town, Sodepur, Kolkata, West Bengal 700110",
+      "6 no. Road, Synthosphere Technologies Private Limited, Sakshi Apartment, H. B. Town, Sodepur, Kolkata, West Bengal 700110",
   };
 
-  // ✅ Download ID Card
+  // Original card dimensions
+  const CARD_WIDTH = 496;
+  const CARD_HEIGHT = 842;
+
+  // Website preview size
+  const PREVIEW_SCALE = 0.65;
+
+  // Upload User Photo
+  const handleImageChange = (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Please select a valid image.");
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+      setUserPhoto(reader.result);
+    };
+
+    reader.readAsDataURL(file);
+  };
+
+  // Download Both Sides in Original Dimensions
   const downloadCard = async () => {
-    const element = cardRef.current;
+    const element = downloadRef.current;
 
     if (!element) {
       alert("ID Card not ready yet!");
@@ -48,144 +67,264 @@ const Idcard = () => {
     }
 
     try {
+      const images = Array.from(element.querySelectorAll("img"));
+
+      await Promise.all(
+        images.map((img) => {
+          if (img.complete && img.naturalWidth > 0) {
+            return Promise.resolve();
+          }
+
+          return new Promise((resolve) => {
+            img.onload = resolve;
+            img.onerror = resolve;
+          });
+        })
+      );
+
       const canvas = await html2canvas(element, {
         scale: 3,
         useCORS: true,
-        backgroundColor: "#f4f6fb",
+        backgroundColor: "#ffffff",
+        logging: false,
+        width: CARD_WIDTH * 3,
+        height: CARD_HEIGHT,
+        windowWidth: CARD_WIDTH * 2,
       });
 
       const link = document.createElement("a");
-      link.download = `${name}_IDCard.png`;
+
+      link.download = `${name.replace(/\s+/g, "_")}_IDCard.png`;
       link.href = canvas.toDataURL("image/png");
+
       link.click();
     } catch (error) {
-      console.log("Download Error:", error);
+      console.error("Download Error:", error);
       alert("Something went wrong while downloading!");
     }
   };
 
-  return (
-    <>
-      {/* Upload */}
-     <div className="d-flex flex-column flex-md-row justify-content-center align-items-center mt-5 gap-2 px-3">
-  <div className="fw-bold text-center" style={{ fontSize: "18px" }}>
-    Please upload your photo here:
-  </div>
+  // =======================
+  // FRONT SIDE COMPONENT
+  // =======================
 
-  <div>
-    <input
-      type="file"
-      className="form-control"
-      accept=".png, .jpg, .jpeg"
-      onChange={handleImageChange}
-      style={{ maxWidth: "260px" }}
-    />
-  </div>
-</div>
+  const FrontCard = () => (
+    <div style={styles.card}>
 
+      {/* Academy Header */}
+      <div style={styles.header}>
 
-      {/* Page */}
-      <div style={styles.page}>
-        {/* ID Card Wrapper (THIS is what gets downloaded) */}
-        <div ref={cardRef} style={styles.wrapper}>
-          {/* Card 1 */}
-          <div style={styles.card}>
-          
-            <div style={styles.header}>
-            <div style={styles.logoWrap}>
-    <img src={logo} alt="academy-logo" style={styles.logoImg} />
-  </div>
-              <h2 style={styles.schoolTitle}>
-                {student.school}
-                <br />
-                <span style={styles.branchText}>({student.branch})</span>
-              </h2>
+        <div style={styles.logoWrap}>
+          <img
+            src={logo}
+            alt="Academy Logo"
+            style={styles.logoImg}
+          />
+        </div>
 
-              <div style={styles.photoWrap}>
-                <div style={styles.photoCircle}>
-                  <img
-                    src={userPhoto ? userPhoto : user}
-                    alt="User"
-                    style={styles.photo}
-                  />
-                </div>
-              </div>
-            </div>
+        <h2 style={styles.schoolTitle}>
+          {student.school}
+          <br />
 
-            <div style={styles.body}>
-             <h1 style={styles.name}>{student.name}</h1>
-               <div style={styles.stdBadge}>USER-ID : {student.std}</div>
-              <div style={styles.details}>
-                {/* <div style={styles.row}>
-                  <span style={styles.label}>Email</span>
-                  <span style={styles.colon}>-</span>
-                  <span style={styles.value}>{student.email}</span>
-                </div> */}
+          <span style={styles.branchText}>
+            ({student.branch})
+          </span>
+        </h2>
 
-                <div style={styles.row}>
-                  <span style={styles.label}>Mobile No.</span>
-                  <span style={styles.colon}>-</span>
-                  <span style={styles.value}>{student.mobile}</span>
-                </div>
-                <div style={styles.website}>www.synthosphereacademy.com</div>
-              </div>
-            </div>
-
-            {/* <div style={styles.bottomLine}></div> */}
-            <div style={styles.waveLeft}></div>
-            <div style={styles.waveRight}></div>
+        {/* User Photo */}
+        <div style={styles.photoWrap}>
+          <div style={styles.photoCircle}>
+            <img
+              src={userPhoto || user}
+              alt="User"
+              style={styles.photo}
+            />
           </div>
-          {/* Card 2 */}
-<div style={styles.card2}>
-  <div style={styles.card2Inner}>
-    
-    {/* Watermark */}
-    <div style={styles.watermarkText}>SYNTHOSPHERE</div>
+        </div>
 
-    {/* Center Photo */}
-    <div style={styles.photoWrap2}>
-      <div style={styles.photoCircle2}>
-        <img
-          src={logo ? logo : "company"}
-          alt="User"
-          style={styles.photo2}
-        />
       </div>
-    </div>
 
-    {/* Address + Mobile */}
-    <div style={styles.body2}>
-      <p style={styles.addressText}>{student.address}</p>
-      <p style={styles.mobileText}>📞 6291583772</p>
+      {/* Student Details */}
+      <div style={styles.body}>
 
-      {/* Signature */}
-      <div  style={styles.signatureWrap}>
-       <img
-    src={sign}
-    alt="signature"
-    style={styles.signatureImg}
-  />
-        <div style={styles.signatureLine}></div>
-        <p style={styles.signatureText}>Authorised Signature</p>
-      </div>
-    </div>
+        <h1 style={styles.name}>
+          {student.name}
+        </h1>
 
-  </div>
-{/* Corner Design */}
-<div style={styles.cornerTL}></div>
-<div style={styles.cornerTR}></div>
-<div style={styles.cornerBL}></div>
-<div style={styles.cornerBR}></div>
+        <div style={styles.stdBadge}>
+          USER-ID : {student.std}
+        </div>
 
-  <div style={styles.waveLeft}></div>
-  <div style={styles.waveRight}></div>
-</div>
+        <div style={styles.details}>
+
+          {/* Email - Enable if required */}
+          {/*
+          <div style={styles.row}>
+            <span style={styles.label}>Email</span>
+            <span style={styles.colon}>-</span>
+            <span style={styles.value}>
+              {student.email}
+            </span>
+          </div>
+          */}
+
+          <div style={styles.row}>
+            <span style={styles.label}>Mobile No.</span>
+            <span style={styles.colon}>-</span>
+            <span style={styles.value}>
+              {student.mobile}
+            </span>
+          </div>
+
+          <div style={styles.website}>
+            www.synthosphereacademy.com
+          </div>
 
         </div>
-   
-        <button onClick={downloadCard} style={styles.downloadBtn}>
+
+      </div>
+
+    </div>
+  );
+
+  // =======================
+  // BACK SIDE COMPONENT
+  // =======================
+
+  const BackCard = () => (
+    <div style={styles.card2}>
+
+      <div style={styles.card2Inner}>
+
+        {/* Watermark */}
+        <div style={styles.watermarkText}>
+          SYNTHOSPHERE
+        </div>
+
+        {/* Academy Logo */}
+        <div style={styles.photoWrap2}>
+          <div style={styles.photoCircle2}>
+            <img
+              src={logo}
+              alt="Academy Logo"
+              style={styles.photo2}
+            />
+          </div>
+        </div>
+
+        {/* Address and Mobile */}
+        <div style={styles.body2}>
+
+          <p style={styles.addressText}>
+            {student.address}
+          </p>
+
+          <p style={styles.mobileText}>
+            📞 6291583772
+          </p>
+
+          {/* Authorised Signature */}
+          <div style={styles.signatureWrap}>
+
+            <img
+              src={sign}
+              alt="Authorised Signature"
+              style={styles.signatureImg}
+            />
+
+            <div style={styles.signatureLine}></div>
+
+            <p style={styles.signatureText}>
+              Authorised Signature
+            </p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  );
+
+  return (
+    <>
+      {/* Photo Upload */}
+      <div className="d-flex flex-column flex-md-row justify-content-center align-items-center mt-5 gap-2 px-3">
+
+        <div
+          className="fw-bold text-center"
+          style={{ fontSize: "18px" }}
+        >
+          Please upload your photo here:
+        </div>
+
+        <input
+          type="file"
+          className="form-control"
+          accept="image/png,image/jpeg,image/jpg"
+          onChange={handleImageChange}
+          style={{ maxWidth: "260px" }}
+        />
+
+      </div>
+
+      <div style={styles.page}>
+
+        {/* =======================
+            WEBSITE PREVIEW
+        ======================= */}
+
+        <div style={styles.previewWrapper}>
+
+          <div
+            style={{
+              width: `${CARD_WIDTH * 3 * PREVIEW_SCALE}px`,
+              height: `${CARD_HEIGHT * PREVIEW_SCALE}px`,
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                gap: "20px",
+                width: `${CARD_WIDTH * 2 + 20}px`,
+                height: `${CARD_HEIGHT}px`,
+                transform: `scale(${PREVIEW_SCALE})`,
+                transformOrigin: "top left",
+              }}
+            >
+              <FrontCard />
+              <BackCard />
+            </div>
+          </div>
+
+        </div>
+
+        {/* =======================
+            ORIGINAL SIZE DOWNLOAD
+        ======================= */}
+
+        <div style={styles.hiddenDownloadWrapper}>
+
+          <div
+            ref={downloadRef}
+            style={styles.downloadWrapper}
+          >
+            <FrontCard />
+            <BackCard />
+          </div>
+
+        </div>
+
+        {/* Download Button */}
+        <button
+          onClick={downloadCard}
+          style={styles.downloadBtn}
+        >
           ⬇ Download ID Card
         </button>
+
       </div>
     </>
   );
@@ -193,11 +332,13 @@ const Idcard = () => {
 
 export default Idcard;
 
-/* =======================
-   STYLES
-======================= */
+
+// =======================
+// ALL STYLES
+// =======================
+
 const styles = {
-  
+
   page: {
     minHeight: "100vh",
     display: "flex",
@@ -206,174 +347,194 @@ const styles = {
     alignItems: "center",
     padding: "20px",
     fontFamily: "Arial, sans-serif",
-    gap: "18px",
+    gap: "20px",
+    overflow: "hidden",
   },
-logoWrap: {
-  position: "absolute",
-  top: "15px",
-  left: "50%",
-  transform: "translateX(-50%)",
-  width: "70px",
-  height: "70px",
-  borderRadius: "50%",
-  background: "#fff",
-  display: "flex",
-  justifyContent: "center",
-  alignItems: "center",
-  boxShadow: "0px 6px 15px rgba(0,0,0,0.2)",
-},
-website:{
-  fontSize: "14px",
-  display: "flex",
-  justifyContent: "center",
-  fontWeight: "600",
-  color: "#555",
-  marginTop: "12px",
-},
-logoImg: {
-  width: "55px",
-  height: "55px",
-  objectFit: "contain",
-},
 
-  // ✅ IMPORTANT: wrapper style
-  wrapper: {
+  // Website Preview
+  previewWrapper: {
+    width: "100%",
+    display: "flex",
+    justifyContent: "center",
+    overflow: "hidden",
+    padding: "10px 0",
+  },
+
+  // Hidden Original Size Wrapper
+  hiddenDownloadWrapper: {
+    position: "fixed",
+    left: "-10000px",
+    top: "0",
+    width: "1012px",
+    height: "842px",
+    overflow: "hidden",
+    zIndex: -1,
+    pointerEvents: "none",
+  },
+
+  // Download Original Size
+  downloadWrapper: {
     display: "flex",
     gap: "20px",
-    padding: "18px",
-    // background: "#f4f6fb",
-    // borderRadius: "20px",
-    justifyContent: "center",
+    padding: "0px",
+    justifyContent: "flex-start",
     alignItems: "flex-start",
-    flexWrap: "wrap",
+    flexWrap: "nowrap",
+    width: "1012px",
+    height: "842px",
+    boxSizing: "border-box",
   },
 
   downloadBtn: {
-    padding: "12px 20px",
+    padding: "14px 25px",
     border: "none",
     borderRadius: "10px",
     background: "#6A2BBF",
     color: "#fff",
-    fontSize: "16px",
+    fontSize: "17px",
     fontWeight: "800",
     cursor: "pointer",
     boxShadow: "0px 6px 15px rgba(0,0,0,0.15)",
   },
 
+
+  // =======================
+  // FRONT SIDE
+  // =======================
+
   card: {
-    width: "380px",
-    borderRadius: "40px",
-   border: "8px solid #4c1d95",
-
+    width: "496px",
+    height: "842px",
+    flex: "0 0 496px",
+    boxSizing: "border-box",
     overflow: "hidden",
-    background: "#fff",
     position: "relative",
-    boxShadow: "0px 10px 30px rgba(0,0,0,0.15)",
-  },
-  card2: {
-    width: "380px",
-    borderRadius: "22px",
-    border: "8px solid #4c1d95",
-
-    overflow: "hidden",
-    background: "#fff",
-    position: "relative",
-    boxShadow: "0px 10px 30px rgba(0,0,0,0.15)",
-  //     outline: "8px solid #4c1d95",
-  // outlineOffset: "0px",
+    backgroundColor: "#ffffff",
+    backgroundImage: `url(${frontBg})`,
+    backgroundSize: "100% 100%",
+    backgroundPosition: "center",
+    backgroundRepeat: "no-repeat",
   },
 
   header: {
-    height: "210px",
-    background: "#b43f95",
-    borderBottomLeftRadius: "90px",
-    borderBottomRightRadius: "90px",
+    height: "274px",
+    background: "transparent",
     position: "relative",
     display: "flex",
     justifyContent: "center",
-    paddingTop: "25px",
+    paddingTop: "32px",
+    boxSizing: "border-box",
+  },
+
+  logoWrap: {
+    position: "absolute",
+    top: "20px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    width: "91px",
+    height: "91px",
+    borderRadius: "50%",
+    background: "#fff",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    boxShadow: "0px 6px 15px rgba(0,0,0,0.2)",
+    zIndex: 2,
+  },
+
+  logoImg: {
+    width: "72px",
+    height: "72px",
+    objectFit: "contain",
   },
 
   schoolTitle: {
-  color: "#fff",
-  fontWeight: "900",
-  fontSize: "22px",
-  textAlign: "center",
-  letterSpacing: "1px",
-  lineHeight: "1.2",
-  padding: "70px 10px 0px", // ✅ changed
-},
-
+    color: "#fff",
+    fontWeight: "900",
+    fontSize: "26px",
+    textAlign: "center",
+    letterSpacing: "0.8px",
+    lineHeight: "1.2",
+    padding: "90px 15px 0px",
+    margin: 0,
+    position: "relative",
+    zIndex: 1,
+  },
 
   branchText: {
-    fontSize: "12px",
+    fontSize: "13px",
     fontWeight: "600",
     opacity: 0.95,
   },
 
   photoWrap: {
     position: "absolute",
-    bottom: "-91px",
+    bottom: "-119px",
     left: "50%",
     transform: "translateX(-50%)",
+    zIndex: 3,
   },
 
   photoCircle: {
-    width: "140px",
-    height: "140px",
+    width: "183px",
+    height: "183px",
     borderRadius: "50%",
     background: "#fff",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
     boxShadow: "0px 10px 25px rgba(0,0,0,0.18)",
+    overflow: "hidden",
   },
- 
 
   photo: {
-    width: "140px",
-    height: "140px",
+    width: "183px",
+    height: "183px",
     borderRadius: "50%",
     objectFit: "cover",
   },
 
   body: {
-    padding: "95px 22px 18px",
+    padding: "125px 30px 25px",
     textAlign: "center",
+    position: "relative",
+    zIndex: 2,
   },
 
   name: {
-    fontSize: "30px",
+    fontSize: "37px",
     margin: "0px",
     fontWeight: "900",
-    color: "#e255bc",
+    color: "#a522a5",
     textTransform: "capitalize",
+    overflowWrap: "anywhere",
+    lineHeight: "1.2",
   },
 
   stdBadge: {
     display: "inline-block",
-    marginTop: "15px",
-    padding: "7px 18px",
+    marginTop: "20px",
+    padding: "10px 24px",
     borderRadius: "10px",
     background: "#7A3AE0",
     color: "#fff",
     fontWeight: "700",
-    fontSize: "16px",
+    fontSize: "21px",
   },
 
   details: {
-    marginTop: "18px",
+    marginTop: "24px",
     textAlign: "left",
-    fontSize: "16px",
+    fontSize: "20px",
     fontWeight: "700",
     color: "#111",
   },
 
   row: {
     display: "grid",
-    gridTemplateColumns: "120px 20px 1fr",
+    gridTemplateColumns: "155px 25px 1fr",
     gap: "5px",
-    padding: "6px 0px",
+    padding: "8px 0px",
   },
 
   label: {
@@ -391,177 +552,143 @@ logoImg: {
     wordBreak: "break-word",
   },
 
-  bottomLine: {
-    height: "7px",
-    background: "#7A3AE0",
+  website: {
+    fontSize: "18px",
+    display: "flex",
+    justifyContent: "center",
+    fontWeight: "700",
+    color: "#555",
+    marginTop: "18px",
   },
 
-  waveLeft: {
-    position: "absolute",
-    bottom: "0px",
-    left: "-20px",
-    width: "120px",
-    height: "120px",
-    borderRadius: "50%",
-    background: "rgb(123, 44, 191, 0.12)",
+
+  // =======================
+  // BACK SIDE
+  // =======================
+
+  card2: {
+    width: "496px",
+    height: "842px",
+    flex: "0 0 496px",
+    boxSizing: "border-box",
+    overflow: "hidden",
+    position: "relative",
+    backgroundColor: "#ffffff",
+    backgroundImage: `url(${backBg})`,
+    backgroundSize: "100% 100%",
+    backgroundPosition: "center",
+    backgroundRepeat: "no-repeat",
   },
-
-  waveRight: {
-    position: "absolute",
-    bottom: "-40px",
-    right: "-40px",
-    width: "180px",
-    height: "180px",
-    borderRadius: "50%",
-    background: "rgba(123, 44, 191, 0.12)",
-  },
-
-  // Card 2 specific styles
-  signatureImg: {
-  width: "130px",
-  height: "40px",
-  objectFit: "contain",
-  marginBottom: "5px",
-},
-cornerTL: {
-  position: "absolute",
-  top: "0",
-  left: "0",
-  width: "70px",
-  height: "70px",
-  background: "#b43f95",
-  borderBottomRightRadius: "40px",
-},
-
-cornerTR: {
-  position: "absolute",
-  top: "0",
-  right: "0",
-  width: "70px",
-  height: "70px",
-  background: "#b43f95",
-  borderBottomLeftRadius: "40px",
-},
-
-cornerBL: {
-  position: "absolute",
-  bottom: "0",
-  left: "0",
-  width: "70px",
-  height: "70px",
-  background: "#b43f95",
-  borderTopRightRadius: "40px",
-},
-
-cornerBR: {
-  position: "absolute",
-  bottom: "0",
-  right: "0",
-  width: "70px",
-  height: "70px",
-  background: "#b43f95",
-  borderTopLeftRadius: "40px",
-},
 
   card2Inner: {
-  position: "relative",
-  overflow: "hidden",
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  justifyContent: "center",
-  paddingTop: "30px",
-  paddingBottom: "25px",
+    position: "relative",
+    overflow: "hidden",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: "40px",
+    paddingBottom: "35px",
+    height: "100%",
+    boxSizing: "border-box",
+    background: "transparent",
+  },
 
-  // ✅ Light Premium Gradient
-  background: "linear-gradient(135deg, #ffffff, #f3ecff)",
-},
+  watermarkText: {
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    transform: "translate(-50%, -50%) rotate(-25deg)",
+    fontSize: "52px",
+    fontWeight: "900",
+    color: "rgba(122, 58, 224, 0.08)",
+    letterSpacing: "3px",
+    whiteSpace: "nowrap",
+    pointerEvents: "none",
+    userSelect: "none",
+  },
 
-watermarkText: {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%) rotate(-25deg)",
-  fontSize: "40px",
-  fontWeight: "900",
-  color: "rgba(122, 58, 224, 0.08)",
-  letterSpacing: "3px",
-  whiteSpace: "nowrap",
-  pointerEvents: "none",
-  userSelect: "none",
-},
+  photoWrap2: {
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: "25px",
+    zIndex: 2,
+  },
 
-photoWrap2: {
-  display: "flex",
-  justifyContent: "center",
-  alignItems: "center",
-  marginBottom: "15px",
-  zIndex: 2,
-},
+  photoCircle2: {
+    width: "170px",
+    height: "170px",
+    borderRadius: "50%",
+    background: "#fff",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    boxShadow: "0px 8px 18px rgba(0,0,0,0.15)",
+  },
 
-photoCircle2: {
-  width: "130px",
-  height: "130px",
-  borderRadius: "50%",
-  background: "#fff",
-  display: "flex",
-  justifyContent: "center",
-  alignItems: "center",
-  boxShadow: "0px 8px 18px rgba(0,0,0,0.15)",
-},
+  photo2: {
+    width: "150px",
+    height: "150px",
+    borderRadius: "50%",
+    objectFit: "contain",
+  },
 
-photo2: {
-  width: "115px",
-  height: "115px",
-  borderRadius: "50%",
-  objectFit: "cover",
-},
+  body2: {
+    width: "100%",
+    padding: "0px 35px 25px",
+    textAlign: "center",
+    zIndex: 2,
+    boxSizing: "border-box",
+  },
 
-body2: {
-  width: "100%",
-  padding: "0px 22px 18px",
-  textAlign: "center",
-  zIndex: 2,
-},
+  addressText: {
+    textAlign: "center",
+    fontSize: "21px",
+    fontWeight: "700",
+    color: "#222",
+    lineHeight: "1.7",
+    padding: "0px 20px",
+    margin: "15px 0px",
+    overflowWrap: "anywhere",
+  },
 
-addressText: {
-  textAlign: "center",
-  fontSize: "16px",
-  fontWeight: "700",
-  color: "#222",
-  lineHeight: "1.7",
-  padding: "0px 18px",
-  margin: "10px 0px",
-},
+  mobileText: {
+    textAlign: "center",
+    fontSize: "22px",
+    fontWeight: "900",
+    color: "#6A2BBF",
+    margin: "12px 0px 25px",
+  },
 
-mobileText: {
-  textAlign: "center",
-  fontSize: "17px",
-  fontWeight: "900",
-  color: "#6A2BBF",
-  margin: "8px 0px 20px",
-},
+  signatureWrap: {
+    width: "100%",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    paddingRight: "45px",
+    marginTop: "12%",
+    boxSizing: "border-box",
+  },
 
-signatureWrap: {
-  width: "100%",
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "flex-end",
-  paddingRight: "35px",
-  marginTop: "12%",
-},
+  signatureImg: {
+    width: "170px",
+    height: "55px",
+    objectFit: "contain",
+    marginBottom: "7px",
+  },
 
-signatureLine: {
-  width: "140px",
-  height: "2px",
-  background: "#333",
-  marginBottom: "6px",
-},
+  signatureLine: {
+    width: "180px",
+    height: "2px",
+    background: "#333",
+    marginBottom: "8px",
+  },
 
-signatureText: {
-  fontSize: "13px",
-  fontWeight: "800",
-  color: "#111",
-},
+  signatureText: {
+    fontSize: "17px",
+    fontWeight: "800",
+    color: "#111",
+  },
 
 };
